@@ -2,32 +2,56 @@
 
 import { useEffect, useState } from "react";
 
+const DISMISS_KEY = "bw-inapp-prompt-dismissed";
+
 export default function InAppBrowserPrompt() {
   const [show, setShow] = useState(false);
   const [platform, setPlatform] = useState<"android" | "ios" | null>(null);
 
   useEffect(() => {
+    // Dismissed earlier in this browsing session — don't show it again
+    // on refresh.
+    try {
+      if (sessionStorage.getItem(DISMISS_KEY)) return;
+    } catch {
+      // sessionStorage unavailable — proceed normally.
+    }
+
     const ua = navigator.userAgent || "";
 
     const isAndroid = /Android/i.test(ua);
     const isIOS = /iPhone|iPad|iPod/i.test(ua);
 
+    // ONLY genuine in-app browsers (Facebook, Instagram, WhatsApp,
+    // TikTok, ...) or Android WebViews. Real browsers (Chrome, Safari,
+    // Firefox, Edge) never match any of these tokens.
     const isInAppBrowser =
-      /FBAN|FBAV|Instagram|Messenger|Line|Twitter|TikTok|Snapchat/i.test(
+      /FBAN|FBAV|Facebook|Instagram|Messenger|WhatsApp|Twitter|TikTok|Snapchat|LinkedIn|Telegram|Discord|YouTube|Slack|; wv\)/i.test(
         ua
-      ) ||
-      /; wv\)|\.0\.0\.0 Mobile Safari/i.test(ua);
+      );
 
-    if (isInAppBrowser && isAndroid) {
+    if (!isInAppBrowser) return;
+
+    if (isAndroid) {
       setPlatform("android");
       setShow(true);
     }
 
-    if (isInAppBrowser && isIOS) {
+    if (isIOS) {
       setPlatform("ios");
       setShow(true);
     }
   }, []);
+
+  function dismiss() {
+    setShow(false);
+
+    try {
+      sessionStorage.setItem(DISMISS_KEY, "1");
+    } catch {
+      // ignore
+    }
+  }
 
   function openChrome() {
     const currentUrl = window.location.href;
@@ -129,7 +153,7 @@ export default function InAppBrowserPrompt() {
           {/* Continue */}
           <button
             type="button"
-            onClick={() => setShow(false)}
+            onClick={dismiss}
             className="mt-6 text-xs font-medium text-gray-500 transition hover:text-gray-300"
           >
             Continue here
