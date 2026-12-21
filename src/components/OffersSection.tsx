@@ -10,7 +10,31 @@ export default async function OffersSection() {
     .eq("enabled", true)
     .order("display_order", { ascending: true });
 
-  const offers = (data as Offer[]) ?? [];
+  let offers = (data as Offer[]) ?? [];
+
+  // Offers are one-time per player: once a player books an offer
+  // it disappears from their home page.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user && offers.length > 0) {
+    const { data: claims } = await supabase
+      .from("offer_claims")
+      .select("offer_id")
+      .eq("user_id", user.id)
+      .not("offer_id", "is", null);
+
+    const bookedOfferIds = new Set(
+      ((claims as { offer_id: string }[]) ?? []).map(
+        (c) => c.offer_id
+      )
+    );
+
+    offers = offers.filter(
+      (offer) => !bookedOfferIds.has(offer.id)
+    );
+  }
 
   // No active offers: hide the section gracefully rather than showing
   // an empty block.

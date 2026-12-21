@@ -7,7 +7,7 @@ import Modal from "@/components/Modal";
 import { LoadingSpinner, ErrorState } from "@/components/Feedback";
 import type { Offer } from "@/types/database";
 
-const emptyForm = { id: "", title: "", description: "", offer_type: "", enabled: true, display_order: 0 };
+const emptyForm = { id: "", title: "", description: "", offer_type: "", button_text: "Claim Now", enabled: true, display_order: 0 };
 
 /**
  * Direct Supabase reads/writes from the browser, protected entirely by
@@ -50,6 +50,7 @@ export default function OffersManager() {
       title: o.title,
       description: o.description ?? "",
       offer_type: o.offer_type ?? "",
+      button_text: o.button_text ?? "Claim Now",
       enabled: o.enabled,
       display_order: o.display_order,
     });
@@ -70,6 +71,7 @@ export default function OffersManager() {
       title: form.title,
       description: form.description || null,
       offer_type: form.offer_type || null,
+      button_text: form.button_text.trim() || "Claim Now",
       enabled: form.enabled,
       display_order: form.display_order,
       updated_by: user?.id ?? null,
@@ -175,6 +177,18 @@ export default function OffersManager() {
             />
             <p className="mt-1 text-xs text-gray-500">
               Free text — use "signup" for the Signup Bonus to give it the larger display treatment.
+            </p>
+          </div>
+          <div>
+            <label className="label-text">Button text</label>
+            <input
+              className="input-field"
+              placeholder="Claim Now"
+              value={form.button_text}
+              onChange={(e) => setForm({ ...form, button_text: e.target.value })}
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              Label on the offer button players tap to book the offer.
             </p>
           </div>
           <label className="flex items-center gap-2 text-sm text-gray-300">

@@ -1,4 +1,5 @@
 import type { Offer } from "@/types/database";
+import OfferClaimButton from "@/components/OfferClaimButton";
 
 export default function OfferCard({ offer }: { offer: Offer }) {
   const isSignup = offer.offer_type === "signup";
@@ -20,12 +21,11 @@ export default function OfferCard({ offer }: { offer: Offer }) {
           </p>
         )}
 
-        <button
-          type="button"
-          className="mt-5 rounded-xl bg-base-950 px-5 py-3 text-sm font-bold text-white transition hover:opacity-90"
-        >
-          {offer.button_text}
-        </button>
+        <OfferClaimButton
+          offerId={offer.id}
+          buttonLabel={offer.button_text || "Claim Now"}
+          variant="signup"
+        />
       </div>
     );
   }
@@ -48,7 +48,10 @@ export default function OfferCard({ offer }: { offer: Offer }) {
         </p>
       )}
 
-    
+      <OfferClaimButton
+        offerId={offer.id}
+        buttonLabel={offer.button_text || "Claim Now"}
+      />
     </div>
   );
 }

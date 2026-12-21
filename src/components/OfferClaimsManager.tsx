@@ -13,7 +13,8 @@ import type { Product } from "@/types/database";
 
 type ClaimRow = {
   id: string;
-  claimable_offer_id: string;
+  claimable_offer_id: string | null;
+  offer_id: string | null;
   user_id: string;
   product_id: string | null;
   status:
@@ -108,12 +109,25 @@ export default function OfferClaimsManager() {
       ),
     ];
 
-    const offerIds = [
+    const specialOfferIds = [
       ...new Set(
-        claimRows.map(
-          (c: any) =>
-            c.claimable_offer_id
-        )
+        claimRows
+          .map(
+            (c: any) =>
+              c.claimable_offer_id
+          )
+          .filter(Boolean)
+      ),
+    ];
+
+    const regularOfferIds = [
+      ...new Set(
+        claimRows
+          .map(
+            (c: any) =>
+              c.offer_id
+          )
+          .filter(Boolean)
       ),
     ];
 
@@ -130,6 +144,7 @@ export default function OfferClaimsManager() {
     const [
       { data: profiles },
       { data: offers },
+      { data: regularOffers },
       { data: claimProducts },
       { data: enabledProducts },
     ] = await Promise.all([
@@ -147,7 +162,7 @@ export default function OfferClaimsManager() {
             data: [],
           }),
 
-      offerIds.length
+      specialOfferIds.length
         ? supabase
             .from("claimable_offers")
             .select(
@@ -155,7 +170,21 @@ export default function OfferClaimsManager() {
             )
             .in(
               "id",
-              offerIds
+              specialOfferIds
+            )
+        : Promise.resolve({
+            data: [],
+          }),
+
+      regularOfferIds.length
+        ? supabase
+            .from("offers")
+            .select(
+              "id, title"
+            )
+            .in(
+              "id",
+              regularOfferIds
             )
         : Promise.resolve({
             data: [],
@@ -208,6 +237,11 @@ export default function OfferClaimsManager() {
               (o: any) =>
                 o.id ===
                 claim.claimable_offer_id
+            )?.title ??
+            (regularOffers ?? []).find(
+              (o: any) =>
+                o.id ===
+                claim.offer_id
             )?.title ??
             "Unknown Offer",
 
@@ -946,7 +980,11 @@ export default function OfferClaimsManager() {
         onClose={() =>
           setSelected(null)
         }
-        title="FREEPLAY Claim"
+        title={
+          selected?.claimable_offer_id
+            ? "FREEPLAY Claim"
+            : "Offer Booking"
+        }
       >
         {selected && (
           <div className="space-y-5">
@@ -1037,7 +1075,8 @@ export default function OfferClaimsManager() {
               </div>
             </div>
 
-            {selected.status ===
+            {selected.claimable_offer_id &&
+            selected.status ===
               "pending" && (
               <div className="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-4">
                 <p className="text-sm font-semibold text-yellow-400">
