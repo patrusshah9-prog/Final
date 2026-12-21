@@ -27,6 +27,7 @@ type ClaimRow = {
   created_at: string;
   updated_at: string;
   username: string;
+  email: string | null;
   offer_title: string;
   product_name: string;
 };
@@ -152,7 +153,7 @@ export default function OfferClaimsManager() {
         ? supabase
             .from("profiles")
             .select(
-              "user_id, username"
+              "user_id, username, email"
             )
             .in(
               "user_id",
@@ -232,6 +233,14 @@ export default function OfferClaimsManager() {
             )?.username ??
             "Unknown",
 
+          email:
+            (profiles ?? []).find(
+              (p: any) =>
+                p.user_id ===
+                claim.user_id
+            )?.email ??
+            null,
+
           offer_title:
             (offers ?? []).find(
               (o: any) =>
@@ -301,6 +310,9 @@ export default function OfferClaimsManager() {
       const matchesSearch =
         !q ||
         row.username
+          .toLowerCase()
+          .includes(q) ||
+        (row.email ?? "")
           .toLowerCase()
           .includes(q) ||
         row.offer_title
@@ -922,8 +934,19 @@ export default function OfferClaimsManager() {
         columns={[
           {
             header: "Customer",
-            render: (row) =>
-              row.username,
+            render: (row) => (
+              <div>
+                <div className="font-medium text-gray-900">
+                  {row.username}
+                </div>
+
+                {row.email && (
+                  <div className="text-xs text-gray-500">
+                    {row.email}
+                  </div>
+                )}
+              </div>
+            ),
           },
 
           {
@@ -999,6 +1022,12 @@ export default function OfferClaimsManager() {
                     selected.username
                   }
                 </p>
+
+                {selected.email && (
+                  <p className="text-gray-400">
+                    {selected.email}
+                  </p>
+                )}
               </div>
 
               <div>

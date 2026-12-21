@@ -34,31 +34,10 @@ function LoginPageInner() {
     setLoading(true);
 
     try {
-      const loginValue = email.trim();
-      let loginEmail = loginValue;
-
-      // Username login
-      if (!loginValue.includes("@")) {
-        const { data, error: usernameError } = await supabase.rpc(
-          "get_login_email",
-          {
-            login_username: loginValue,
-          }
-        );
-
-        if (usernameError || !data) {
-          setError("Invalid username/email or password. Please try again.");
-          setLoading(false);
-          return;
-        }
-
-        loginEmail = data;
-      }
-
-      // Authenticate
+      // Sign in with email only
       const { data: authData, error: signInError } =
         await supabase.auth.signInWithPassword({
-          email: loginEmail,
+          email: email.trim(),
           password,
         });
 
@@ -66,7 +45,7 @@ function LoginPageInner() {
         if (signInError?.code === "email_not_confirmed") {
           setError("Your email is not verified yet — check your inbox");
         } else {
-          setError("Invalid username/email or password. Please try again.");
+          setError("Invalid email or password. Please try again.");
         }
         setLoading(false);
         return;
@@ -136,14 +115,14 @@ function LoginPageInner() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="label-text" htmlFor="email">
-              Username/Email
+              Email
             </label>
 
             <input
               id="email"
-              type="text"
+              type="email"
               required
-              autoComplete="username"
+              autoComplete="email"
               className="input-field"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
