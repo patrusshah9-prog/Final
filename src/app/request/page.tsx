@@ -46,6 +46,7 @@ export default function RequestPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [successRef, setSuccessRef] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,20 +56,20 @@ export default function RequestPage() {
       } = await supabase.auth.getUser();
 
       if (user) {
-        const { data: p } = await supabase
+        const { data: p, error: profileError } = await supabase
           .from("profiles")
           .select("user_id, username")
           .eq("user_id", user.id)
           .single();
 
+        if (profileError) {
+          setLoadError(profileError.message);
+        }
+
         setProfile((p as Profile) ?? null);
       }
 
-      const [
-        { data: methodsData },
-        { data: rulesData },
-        { data: productsData },
-      ] = await Promise.all([
+      const [methodsRes, rulesRes, productsRes] = await Promise.all([
         supabase
           .from("request_methods")
           .select("id, name, instructions, enabled, display_order")
@@ -87,9 +88,19 @@ export default function RequestPage() {
           .order("display_order"),
       ]);
 
-      setMethods((methodsData as RequestMethod[]) ?? []);
-      setRules((rulesData as RequestRule[]) ?? []);
-      setProducts((productsData as Product[]) ?? []);
+      const loadErrors = [
+        methodsRes.error?.message,
+        rulesRes.error?.message,
+        productsRes.error?.message,
+      ].filter(Boolean);
+
+      if (loadErrors.length > 0) {
+        setLoadError(loadErrors.join(" "));
+      }
+
+      setMethods((methodsRes.data as RequestMethod[]) ?? []);
+      setRules((rulesRes.data as RequestRule[]) ?? []);
+      setProducts((productsRes.data as Product[]) ?? []);
 
       setLoading(false);
     }
@@ -261,6 +272,8 @@ export default function RequestPage() {
       <h1 className="text-2xl font-bold text-white">
         Request Cashout
       </h1>
+
+      {loadError && <ErrorState message={loadError} />}
 
       {rules.length > 0 && (
         <div className="card space-y-3 p-5">

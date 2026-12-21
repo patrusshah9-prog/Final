@@ -50,6 +50,7 @@ function SubmitPageInner() {
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [successRef, setSuccessRef] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,35 +60,47 @@ function SubmitPageInner() {
       } = await supabase.auth.getUser();
 
       if (user) {
-        const { data: p } = await supabase
+        const { data: p, error: profileError } = await supabase
           .from("profiles")
           .select("user_id, username")
           .eq("user_id", user.id)
           .single();
 
+        if (profileError) {
+          setLoadError(profileError.message);
+        }
+
         setProfile((p as Profile) ?? null);
       }
 
-      const [{ data: productsData }, { data: methodsData }] =
-        await Promise.all([
-          supabase
-            .from("products")
-            .select("id, name")
-            .eq("enabled", true)
-            .order("display_order"),
-          supabase
-            .from("payment_methods")
-            .select(
-              "id, name, qr_image_url, payment_url, account_reference, instructions"
-            )
-            .eq("enabled", true)
-            .order("display_order"),
-        ]);
+      const [productsRes, methodsRes] = await Promise.all([
+        supabase
+          .from("products")
+          .select("id, name")
+          .eq("enabled", true)
+          .order("display_order"),
+        supabase
+          .from("payment_methods")
+          .select(
+            "id, name, qr_image_url, payment_url, account_reference, instructions"
+          )
+          .eq("enabled", true)
+          .order("display_order"),
+      ]);
 
-      const loadedProducts = (productsData as Product[]) ?? [];
+      const loadErrors = [
+        productsRes.error?.message,
+        methodsRes.error?.message,
+      ].filter(Boolean);
+
+      if (loadErrors.length > 0) {
+        setLoadError(loadErrors.join(" "));
+      }
+
+      const loadedProducts = (productsRes.data as Product[]) ?? [];
 
       setProducts(loadedProducts);
-      setMethods((methodsData as PaymentMethod[]) ?? []);
+      setMethods((methodsRes.data as PaymentMethod[]) ?? []);
 
       const productIdFromUrl = searchParams.get("product");
 
@@ -258,7 +271,7 @@ function SubmitPageInner() {
 
     if (itemsError) {
       setFormError(
-        "Submission saved, but recording games failed. Please contact support."
+        `Submission saved, but recording games failed: ${itemsError.message}. Please contact support.`
       );
       return;
     }
@@ -309,6 +322,8 @@ function SubmitPageInner() {
   return (
     <div className="mx-auto max-w-2xl space-y-8 pb-10">
       <h1 className="text-2xl font-bold text-white">Submit</h1>
+
+      {loadError && <ErrorState message={loadError} />}
 
       {/* Multiple game instruction */}
       <div className="rounded-xl border border-accent-500/20 bg-accent-500/5 px-4 py-3">

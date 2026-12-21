@@ -66,7 +66,7 @@ export default function MessageThreadManager() {
   const [error, setError] = useState<string | null>(null);
 
   async function loadThreads() {
-    const [{ data: allMessages }, { data: customers }] = await Promise.all([
+    const [messagesRes, profilesRes] = await Promise.all([
       supabase
         .from("messages")
         .select(
@@ -81,8 +81,18 @@ export default function MessageThreadManager() {
         .order("username", { ascending: true }),
     ]);
 
-    const customerList = (customers as Profile[]) ?? [];
-    const messages = (allMessages as Message[]) ?? [];
+    if (messagesRes.error) {
+      setError(messagesRes.error.message);
+      return [];
+    }
+
+    if (profilesRes.error) {
+      setError(profilesRes.error.message);
+      return [];
+    }
+
+    const customerList = (profilesRes.data as Profile[]) ?? [];
+    const messages = (messagesRes.data as Message[]) ?? [];
 
     const latestByCustomer = new Map<string, Message>();
     const unreadByCustomer = new Map<string, number>();
@@ -174,11 +184,17 @@ export default function MessageThreadManager() {
     setImageUrls({});
     setThread([]);
 
-    const { data } = await supabase
+    const { data, error: threadError } = await supabase
       .from("messages")
       .select("*")
       .eq("customer_id", customerId)
       .order("created_at", { ascending: true });
+
+    if (threadError) {
+      setError(threadError.message);
+      setThread([]);
+      return;
+    }
 
     const loadedMessages = (data as Message[]) ?? [];
 
@@ -600,7 +616,7 @@ export default function MessageThreadManager() {
       });
 
       if (error) {
-        setError("Could not send reply.");
+        setError(error.message);
         setSending(false);
         return;
       }

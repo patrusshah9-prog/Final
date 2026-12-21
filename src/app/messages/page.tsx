@@ -47,7 +47,7 @@ export default function MessagesPage() {
 
       setUserId(user.id);
 
-      const { data } = await supabase
+      const { data, error: loadError } = await supabase
         .from("messages")
         .select(
           "id, customer_id, sender_id, sender_role, body, image_url, created_at, is_read"
@@ -56,6 +56,12 @@ export default function MessagesPage() {
         .order("created_at", { ascending: true });
 
       if (!active) return;
+
+      if (loadError) {
+        setError(loadError.message);
+        setLoading(false);
+        return;
+      }
 
       const loadedMessages = (data as Message[]) ?? [];
 
@@ -345,7 +351,7 @@ export default function MessagesPage() {
     setSending(false);
 
     if (error) {
-      setError("Could not send your message. Please try again.");
+      setError(error.message);
       return;
     }
 

@@ -63,7 +63,11 @@ function LoginPageInner() {
         });
 
       if (signInError || !authData.user) {
-        setError("Invalid username/email or password. Please try again.");
+        if (signInError?.code === "email_not_confirmed") {
+          setError("Your email is not verified yet — check your inbox");
+        } else {
+          setError("Invalid username/email or password. Please try again.");
+        }
         setLoading(false);
         return;
       }
