@@ -21,14 +21,16 @@ export default async function OffersSection() {
   if (user && offers.length > 0) {
     const { data: claims } = await supabase
       .from("offer_claims")
-      .select("offer_id")
+      .select("offer_id, status")
       .eq("user_id", user.id);
 
-    // RLS already limits this to the player's own claims; keep only
-    // the regular-offer bookings (claimable offers hide themselves).
+    // RLS already limits this to the player's own claims. Keep only
+    // the regular-offer bookings (claimable offers hide themselves),
+    // and ignore rejected ones so a rejected player sees the offer
+    // again and can book it once more.
     const bookedOfferIds = new Set(
-      ((claims as { offer_id: string | null }[]) ?? [])
-        .filter((c) => c.offer_id != null)
+      ((claims as { offer_id: string | null; status: string }[]) ?? [])
+        .filter((c) => c.offer_id != null && c.status !== "rejected")
         .map((c) => c.offer_id as string)
     );
 
