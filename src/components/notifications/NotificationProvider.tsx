@@ -27,7 +27,11 @@ function categorize(title: string): NotificationCategory | null {
   if (title === "New request received") return "requests";
   if (title === "Admin replied" || title === "New message received")
     return "messages";
-  if (title === "New Special Offer Claim") return "offer_claims";
+  if (
+    title === "New Special Offer Claim" ||
+    title === "New offer booking received"
+  )
+    return "offer_claims";
   return null;
 }
 
@@ -35,7 +39,10 @@ const CATEGORY_TITLES: Record<NotificationCategory, string[]> = {
   submissions: ["New submission received"],
   requests: ["New request received"],
   messages: ["Admin replied", "New message received"],
-  offer_claims: ["New Special Offer Claim"],
+  offer_claims: [
+    "New Special Offer Claim",
+    "New offer booking received",
+  ],
 };
 
 interface NotificationContextValue {

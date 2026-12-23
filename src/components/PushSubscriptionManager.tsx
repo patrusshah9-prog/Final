@@ -48,10 +48,15 @@ export default function PushSubscriptionManager({
 
     setIsStandalone(standalone);
 
+    // Once the player has successfully enabled notifications on this
+    // device, keep the banner hidden on every later visit — in any
+    // browser, not only in standalone/PWA mode. (Previously the flag
+    // was only honoured in standalone mode, so normal Chrome users
+    // saw the banner again on every refresh and had to re-enable.)
     const savedSetup =
       localStorage.getItem(DEVICE_NOTIFICATION_KEY) === "true";
 
-    if (standalone && savedSetup) {
+    if (savedSetup) {
       setSetupComplete(true);
     }
   }, []);
