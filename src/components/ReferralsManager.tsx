@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import AdminTable from "@/components/AdminTable";
+import Modal from "@/components/Modal";
 import { LoadingSpinner, ErrorState } from "@/components/Feedback";
 
 type ReferralRow = {
@@ -17,6 +18,10 @@ type ReferralRow = {
   platform_name: string;
 };
 
+type ProductOption = { id: string; name: string };
+
+const STATUSES = ["pending", "approved", "completed", "rejected"];
+
 const STATUS_STYLES: Record<string, string> = {
   pending: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
   approved: "bg-blue-500/10 text-blue-400 border-blue-500/20",
@@ -29,8 +34,18 @@ export default function ReferralsManager() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [rows, setRows] = useState<ReferralRow[]>([]);
   const [search, setSearch] = useState("");
+
+  const [products, setProducts] = useState<ProductOption[]>([]);
+
+  const [editing, setEditing] = useState<ReferralRow | null>(null);
+  const [editUsername, setEditUsername] = useState("");
+  const [editPlatform, setEditPlatform] = useState("");
+  const [editStatus, setEditStatus] = useState("pending");
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function load() {
     setError(null);
@@ -63,12 +78,17 @@ export default function ReferralsManager() {
       ),
     ];
 
-    const [profilesRes, platformsRes] = await Promise.all([
+    const [profilesRes, platformsRes, productsRes] = await Promise.all([
       supabase
         .from("profiles")
         .select("user_id, username, email")
         .in("user_id", referrerIds),
       supabase.from("products").select("id, name").in("id", platformIds),
+      supabase
+        .from("products")
+        .select("id, name")
+        .eq("enabled", true)
+        .order("display_order", { ascending: true }),
     ]);
 
     const merged: ReferralRow[] = rawRows.map((r) => ({
@@ -88,6 +108,7 @@ export default function ReferralsManager() {
     }));
 
     setRows(merged);
+    setProducts((productsRes.data as ProductOption[]) ?? []);
     setLoading(false);
   }
 
@@ -108,6 +129,72 @@ export default function ReferralsManager() {
         r.platform_name.toLowerCase().includes(q)
     );
   }, [rows, search]);
+
+  function openEdit(row: ReferralRow) {
+    setEditing(row);
+    setEditUsername(row.referred_username);
+    setEditPlatform(row.platform_id ?? "");
+    setEditStatus(row.status);
+    setError(null);
+    setSuccess(null);
+  }
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+
+    if (!editing) return;
+
+    setSaving(true);
+    setError(null);
+
+    const { error: updateError } = await supabase
+      .from("referrals")
+      .update({
+        referred_username: editUsername.trim(),
+        platform_id: editPlatform || null,
+        status: editStatus,
+      })
+      .eq("id", editing.id);
+
+    setSaving(false);
+
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+
+    setEditing(null);
+    setSuccess("Referral updated.");
+    await load();
+  }
+
+  async function handleDelete(row: ReferralRow) {
+    if (
+      !window.confirm(
+        `Delete the referral from ${row.referrer_name} (${row.referrer_email ?? "no email"}) for "${row.referred_username}"?`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingId(row.id);
+    setError(null);
+
+    const { error: deleteError } = await supabase
+      .from("referrals")
+      .delete()
+      .eq("id", row.id);
+
+    setDeletingId(null);
+
+    if (deleteError) {
+      setError(deleteError.message);
+      return;
+    }
+
+    setSuccess("Referral deleted.");
+    await load();
+  }
 
   if (loading) {
     return <LoadingSpinner label="Loading referrals…" />;
@@ -130,6 +217,12 @@ export default function ReferralsManager() {
       />
 
       {error && <ErrorState message={error} />}
+
+      {success && (
+        <div className="rounded-lg border border-green-500/20 bg-green-500/10 px-4 py-3 text-sm text-green-400">
+          {success}
+        </div>
+      )}
 
       <AdminTable
         rows={filtered}
@@ -178,8 +271,116 @@ export default function ReferralsManager() {
             render: (row) =>
               new Date(row.created_at).toLocaleString(),
           },
+          {
+            header: "Actions",
+            render: (row) => (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => openEdit(row)}
+                  className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-white/5"
+                >
+                  Edit
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDelete(row)}
+                  disabled={deletingId === row.id}
+                  className="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
+                >
+                  {deletingId === row.id
+                    ? "Deleting…"
+                    : "Delete"}
+                </button>
+              </div>
+            ),
+          },
         ]}
       />
+
+      <Modal
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        title="Edit referral"
+      >
+        <form onSubmit={handleSave} className="space-y-4">
+          {editing && (
+            <p className="text-sm text-gray-400">
+              Referrer:{" "}
+              <span className="font-medium text-gray-200">
+                {editing.referrer_name}
+              </span>{" "}
+              <span className="text-green-400">
+                {editing.referrer_email ?? ""}
+              </span>
+            </p>
+          )}
+
+          <div>
+            <label className="label-text">
+              Referred player username
+            </label>
+
+            <input
+              className="input-field"
+              value={editUsername}
+              onChange={(e) =>
+                setEditUsername(e.target.value)
+              }
+              required
+            />
+          </div>
+
+          <div>
+            <label className="label-text">Platform</label>
+
+            <select
+              className="input-field"
+              value={editPlatform}
+              onChange={(e) =>
+                setEditPlatform(e.target.value)
+              }
+            >
+              <option value="">
+                No platform selected
+              </option>
+
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="label-text">Status</label>
+
+            <select
+              className="input-field"
+              value={editStatus}
+              onChange={(e) =>
+                setEditStatus(e.target.value)
+              }
+            >
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="btn-primary w-full"
+          >
+            {saving ? "Saving…" : "Save changes"}
+          </button>
+        </form>
+      </Modal>
     </div>
   );
 }
