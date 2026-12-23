@@ -26,6 +26,7 @@ const ADMIN_LINKS = [
   // Emoji menu items
   { href: "/backend_details", label: "🔐 Backend Details" },
   { href: "/admin/offer-claims", label: "🎁 FREEPLAYS" },
+  { href: "/admin/referrals", label: "👥 Referrals" },
   { href: "/admin/submissions", label: "📥 Recent Deposits" },
   { href: "/admin/login-details", label: "🔐 Login Details" },
   { href: "/admin/requests", label: "💸 Cashout Requests" },
