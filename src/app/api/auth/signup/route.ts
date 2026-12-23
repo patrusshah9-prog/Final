@@ -24,7 +24,12 @@ function getOrigin(request: Request): string {
  * with the previous brand's template.
  */
 export async function POST(request: Request) {
-  let payload: { email?: unknown; password?: unknown; username?: unknown };
+  let payload: {
+    email?: unknown;
+    password?: unknown;
+    username?: unknown;
+    ref?: unknown;
+  };
   try {
     payload = await request.json();
   } catch {
@@ -34,6 +39,7 @@ export async function POST(request: Request) {
   const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
   const password = typeof payload.password === "string" ? payload.password : "";
   const username = typeof payload.username === "string" ? payload.username.trim() : "";
+  const refCode = typeof payload.ref === "string" ? payload.ref.trim().toUpperCase() : "";
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return fail("invalid_email", "Please enter a valid email address.");
@@ -57,6 +63,22 @@ export async function POST(request: Request) {
   const alreadyRegisteredMessage =
     'This email is already registered. If you forgot your password, click "Forgot password?" on the login page to recover your account.';
 
+  // Resolve the referrer from the shareable referral code, if one was passed.
+  let referrerUserId: string | null = null;
+  let referrerUsername = "";
+  if (refCode) {
+    const { data: referrerProfile } = await admin
+      .from("profiles")
+      .select("user_id, username")
+      .eq("referral_code", refCode)
+      .maybeSingle();
+
+    if (referrerProfile) {
+      referrerUserId = referrerProfile.user_id as string;
+      referrerUsername = referrerProfile.username as string;
+    }
+  }
+
   // 1. Create the account (unconfirmed). If the email already exists, decide
   //    between "resend verification" (still unconfirmed) and "already registered".
   let userId: string | null = null;
@@ -64,7 +86,11 @@ export async function POST(request: Request) {
     email,
     password,
     email_confirm: false,
-    user_metadata: { username, display_name: username },
+    user_metadata: {
+      username,
+      display_name: username,
+      ...(referrerUserId ? { referred_by_uid: referrerUserId } : {}),
+    },
   });
 
   if (createError) {
@@ -132,6 +158,30 @@ export async function POST(request: Request) {
   }
 
   if (!userId) console.error("[signup] warning: user id missing after createUser");
+
+  // Record the referral for a brand-new signup and tell the referrer.
+  // (Skipped when this was just a verification resend for an existing user.)
+  const isNewSignup = Boolean(created?.user);
+  if (isNewSignup && userId && referrerUserId && userId !== referrerUserId) {
+    const { error: referralError } = await admin
+      .from("referrals")
+      .insert({
+        referrer_user_id: referrerUserId,
+        referred_user_id: userId,
+        referred_username: username || email.split("@")[0],
+        status: "pending",
+      });
+
+    if (referralError) {
+      console.error("[signup] referral insert failed:", referralError.message);
+    } else {
+      await admin.from("notifications").insert({
+        user_id: referrerUserId,
+        title: "Referral joined",
+        message: `${username || email.split("@")[0]} joined through your referral link. Referral bonus will be added after the first deposit of your referred person.`,
+      });
+    }
+  }
 
   return NextResponse.json({ ok: true });
 }
