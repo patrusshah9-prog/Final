@@ -936,12 +936,12 @@ export default function OfferClaimsManager() {
             header: "Customer",
             render: (row) => (
               <div>
-                <div className="font-medium text-gray-900">
+                <div className="font-medium">
                   {row.username}
                 </div>
 
                 {row.email && (
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-green-400">
                     {row.email}
                   </div>
                 )}
@@ -1024,7 +1024,7 @@ export default function OfferClaimsManager() {
                 </p>
 
                 {selected.email && (
-                  <p className="text-gray-400">
+                  <p className="text-green-400">
                     {selected.email}
                   </p>
                 )}
