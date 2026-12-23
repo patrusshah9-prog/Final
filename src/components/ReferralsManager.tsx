@@ -56,7 +56,11 @@ export default function ReferralsManager() {
     ];
 
     const platformIds = [
-      ...new Set(rawRows.map((r) => r.platform_id).filter(Boolean)) as string[],
+      ...new Set(
+        rawRows
+          .map((r) => r.platform_id)
+          .filter((id): id is string => id != null)
+      ),
     ];
 
     const [profilesRes, platformsRes] = await Promise.all([
