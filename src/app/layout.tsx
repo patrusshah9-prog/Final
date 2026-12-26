@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Inter, Playfair_Display } from "next/font/google";
+import { DM_Serif_Display, Montserrat } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
+const montserrat = Montserrat({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const playfair = Playfair_Display({
+const dmSerifDisplay = DM_Serif_Display({
   subsets: ["latin"],
+  weight: "400",
   variable: "--font-display",
   display: "swap",
 });
@@ -130,7 +131,7 @@ export default async function RootLayout({
     /iPhone|iPad|iPod/i.test(userAgent);
 
   return (
-    <html lang="en" className={`dark ${inter.variable} ${playfair.variable}`}>
+    <html lang="en" className={`dark ${montserrat.variable} ${dmSerifDisplay.variable}`}>
       <body className="font-sans">
         <NavigationLoadingBar />
         <InAppBrowserPrompt />
