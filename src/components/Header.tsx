@@ -277,7 +277,7 @@ export default function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-base-700/60 bg-base-950/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-base-950/70 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link
             href="/"
@@ -344,7 +344,7 @@ export default function Header({
             }
           />
 
-          <nav className="absolute right-0 top-0 flex h-full w-72 max-w-[85vw] animate-slide-in flex-col border-l border-base-700 bg-base-900 p-5">
+          <nav className="absolute right-0 top-0 flex h-full w-72 max-w-[85vw] animate-slide-in flex-col border-l border-white/10 bg-base-900/95 p-5 backdrop-blur-2xl">
             <div className="mb-6 flex items-center justify-between">
               <span className="font-semibold text-white">
                 Menu

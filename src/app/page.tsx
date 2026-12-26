@@ -30,6 +30,32 @@ type SocialLink = {
   display_order: number;
 };
 
+/* Premium section heading: eyebrow + serif title + gold ornament. */
+function SectionHeading({
+  eyebrow,
+  title,
+  subtitle,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle?: string;
+}) {
+  return (
+    <div className="mb-8 text-center">
+      <p className="section-eyebrow">{eyebrow}</p>
+      <h2 className="brand-title mt-2 text-3xl text-white sm:text-4xl">
+        {title}
+      </h2>
+      <div className="section-ornament" />
+      {subtitle && (
+        <p className="mx-auto mt-4 max-w-2xl text-sm text-gray-400">
+          {subtitle}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default async function HomePage() {
   // The landing page must always render, even if Supabase is temporarily
   // unreachable or the env vars are missing on the host — the hero and
@@ -65,39 +91,31 @@ export default async function HomePage() {
     switch (icon.toLowerCase()) {
       case "facebook":
         return <FaFacebookF />;
-
       case "instagram":
         return <FaInstagram />;
-
       case "twitter":
         return <FaTwitter />;
-
       case "x":
         return <FaXTwitter />;
-
       case "tiktok":
         return <FaTiktok />;
-
       case "telegram":
         return <FaTelegramPlane />;
-
       case "discord":
         return <FaDiscord />;
-
       case "youtube":
         return <FaYoutube />;
-
       case "whatsapp":
         return <FaWhatsapp />;
-
       default:
         return null;
     }
   }
 
   return (
-    <div className="space-y-7">
-      <section className="hero relative h-[440px] animate-fade-in overflow-hidden rounded-2xl border border-ocean-500/30 bg-base-900 text-center shadow-[0_30px_70px_-30px_rgba(2,8,18,0.95)] sm:h-[480px]">
+    <div className="space-y-20 py-4">
+      {/* ===================== HERO ===================== */}
+      <section className="relative h-[560px] animate-fade-in overflow-hidden rounded-3xl border border-white/10 shadow-lux-card sm:h-[620px]">
         {/* Whale backdrop — slow cinematic drift over a deep-ocean gradient */}
         <img
           src="/whale-hero.webp"
@@ -108,8 +126,12 @@ export default async function HomePage() {
 
         {/* Legibility + depth layers */}
         <div className="hero-scrim pointer-events-none absolute inset-0" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-ocean-400/25 via-ocean-500/5 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-base-950/90 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-ocean-400/20 via-ocean-500/5 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-base-950 via-base-950/60 to-transparent" />
+
+        {/* Ambient gold + ocean glow, slowly drifting */}
+        <div className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 animate-gradient-shift rounded-full bg-ocean-500/20 blur-[120px]" />
+        <div className="pointer-events-none absolute -right-16 bottom-10 h-72 w-72 animate-gradient-shift rounded-full bg-accent-500/10 blur-[120px]" />
 
         {/* Rising bubbles */}
         <div
@@ -142,70 +164,108 @@ export default async function HomePage() {
           />
         </div>
 
-        <div className="relative z-10 flex h-full flex-col items-center justify-center px-4 sm:px-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ocean-300 sm:text-sm">
-            Welcome to
-          </p>
+        <div className="relative z-10 flex h-full flex-col items-center justify-center px-4 text-center sm:px-6">
+          {/* Eyebrow with gold rules */}
+          <div className="flex items-center gap-4">
+            <span className="h-px w-10 bg-gradient-to-r from-transparent to-accent-400/70 sm:w-16" />
+            <p className="section-eyebrow">Welcome Aboard</p>
+            <span className="h-px w-10 bg-gradient-to-l from-transparent to-accent-400/70 sm:w-16" />
+          </div>
 
-          <h1 className="brand-title mt-3 text-3xl leading-tight text-white sm:text-6xl">
-            <span className="text-glow-ocean text-ocean-300">Blue Whale</span>{" "}
-            <span className="text-glow-gold text-accent-400">Casino</span>
+          <h1 className="brand-title mt-5 text-5xl leading-[1.05] text-white sm:text-7xl">
+            <span className="text-glow-ocean text-ocean-300">Blue Whale</span>
+            <br />
+            <span className="gold-foil-text">Casino</span>
           </h1>
 
-          <p className="mx-auto mt-4 max-w-xl text-sm font-bold italic tracking-[0.22em] text-accent-300 drop-shadow-[0_0_14px_rgba(234,184,63,0.35)] sm:text-base">
-            DIVE.PLAY.WIN BIG
+          <p className="mt-6 max-w-xl text-sm font-medium uppercase tracking-[0.35em] text-gray-300 sm:text-base">
+            Dive. Play. <span className="text-accent-300">Win Big.</span>
           </p>
 
-          <Link
-            href="/submit"
-            className="btn-primary mt-7 inline-flex px-8 text-base shadow-[0_10px_35px_-8px_rgba(234,184,63,0.6)]"
-          >
-            Deposit & Play
-          </Link>
+          {/* Glass CTA row */}
+          <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row">
+            <Link
+              href="/submit"
+              className="btn-primary px-9 py-3.5 text-base"
+            >
+              Deposit &amp; Play
+            </Link>
 
-          <div className="mt-3 min-h-[42px]">
+            <Link
+              href="/request"
+              className="btn-secondary px-8 py-3.5 text-base"
+            >
+              Request Cashout
+            </Link>
+          </div>
+
+          <div className="mt-4 min-h-[42px]">
             <HomeMessagesButton />
+          </div>
+        </div>
+
+        {/* Trust strip */}
+        <div className="absolute inset-x-0 bottom-0 z-10 border-t border-white/10 bg-base-950/40 backdrop-blur-md">
+          <div className="mx-auto grid max-w-4xl grid-cols-3 divide-x divide-white/10 px-4 py-4">
+            {[
+              { k: "Instant", v: "Signups" },
+              { k: "24/7", v: "Support" },
+              { k: "Secure", v: "Cashouts" },
+            ].map((t) => (
+              <div key={t.v} className="px-2 text-center">
+                <p className="font-display text-lg text-accent-300 sm:text-2xl">
+                  {t.k}
+                </p>
+                <p className="text-[0.65rem] uppercase tracking-[0.25em] text-gray-400 sm:text-xs">
+                  {t.v}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       <HowToPlayInstructions />
+      <HomeLoginDetailsButton />
 
-<HomeLoginDetailsButton />
+      {/* Quick actions */}
+      <div className="flex flex-wrap justify-center gap-4">
+        <Link
+          href="/request"
+          className="btn-primary px-6 py-3"
+        >
+          Request Cashout
+        </Link>
 
-<div className="flex flex-wrap justify-center gap-3">
-  <Link
-    href="/request"
-    className="btn-primary inline-flex items-center gap-2 px-5"
-  >
-    🤑 Request Cashout
-  </Link>
+        <Link
+          href="/request-rules"
+          className="btn-secondary px-6 py-3"
+        >
+          Cashout Rules
+        </Link>
+      </div>
 
-  <Link
-    href="/request-rules"
-    className="btn-primary inline-flex items-center gap-2 px-5"
-  >
-    💲 Cashout Rules
-  </Link>
-</div>
+      <ClaimableOfferSection />
+      <OffersSection />
 
-<ClaimableOfferSection />
-<OffersSection />
-<ReferralSection />
+      {/* ===================== REFER A FRIEND ===================== */}
+      <section>
+        <SectionHeading
+          eyebrow="Earn As You Grow"
+          title="Refer a Friend"
+          subtitle="Share your personal link and earn a referral bonus once your friend makes their first deposit."
+        />
 
-<div className="flex justify-end">
-  <Link
-    href="/game-links"
-    className="btn-primary inline-flex items-center gap-2 px-5"
-  >
-    🎮 Game Links
-  </Link>
-</div>
+        <ReferralSection />
+      </section>
 
-<section>
-        <h2 className="mb-4 text-lg font-semibold text-gray-200">
-          Our Platforms
-        </h2>
+      {/* ===================== PLATFORMS ===================== */}
+      <section>
+        <SectionHeading
+          eyebrow="Choose Your Arena"
+          title="Our Platforms"
+          subtitle="Pick a game, deposit and play — every platform is loaded and ready."
+        />
 
         {list.length === 0 ? (
           <EmptyState
@@ -213,7 +273,7 @@ export default async function HomePage() {
             description="Please check back soon — new offers are added regularly."
           />
         ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
             {list.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -221,17 +281,30 @@ export default async function HomePage() {
         )}
       </section>
 
+      <div className="flex justify-center">
+        <Link
+          href="/game-links"
+          className="btn-secondary px-8 py-3"
+        >
+          View All Game Links
+        </Link>
+      </div>
+
+      {/* ===================== CONNECT ===================== */}
       {socialLinks && socialLinks.length > 0 && (
-        <section className="rounded-2xl border border-base-600/50 bg-base-900/60 px-5 py-8 text-center">
-          <h2 className="text-lg font-semibold text-gray-200">
+        <section className="glass-panel px-6 py-12 text-center">
+          <p className="section-eyebrow">Stay In The Loop</p>
+          <h2 className="brand-title mt-2 text-3xl text-white">
             Connect With Us
           </h2>
+          <div className="section-ornament" />
 
-          <p className="mt-2 text-sm text-gray-400">
-            Follow us and stay connected.
+          <p className="mx-auto mt-4 max-w-md text-sm text-gray-400">
+            Follow Blue Whale Casino for the latest offers, game drops and
+            jackpot alerts.
           </p>
 
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <div className="mt-8 flex flex-wrap justify-center gap-4">
             {socialLinks.map((social) => {
               const icon = getSocialIcon(social.icon);
 
@@ -245,9 +318,11 @@ export default async function HomePage() {
                   rel="noopener noreferrer"
                   aria-label={social.platform_name}
                   title={social.platform_name}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-base-600 bg-base-800 text-lg text-gray-300 transition-all duration-200 hover:-translate-y-1 hover:border-accent-400 hover:text-accent-400"
+                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-lg text-gray-300 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent-400 hover:text-accent-300 hover:shadow-gold-glow"
                 >
-                  {icon}
+                  <span className="transition-transform duration-300 group-hover:scale-110">
+                    {icon}
+                  </span>
                 </a>
               );
             })}

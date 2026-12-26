@@ -1,6 +1,19 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -117,8 +130,8 @@ export default async function RootLayout({
     /iPhone|iPad|iPod/i.test(userAgent);
 
   return (
-    <html lang="en" className="dark">
-      <body>
+    <html lang="en" className={`dark ${inter.variable} ${playfair.variable}`}>
+      <body className="font-sans">
         <NavigationLoadingBar />
         <InAppBrowserPrompt />
         <ServiceWorkerRegister />
