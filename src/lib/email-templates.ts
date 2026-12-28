@@ -164,6 +164,62 @@ export function setPasswordEmail(username: string, setUrl: string) {
   return { subject, html, text };
 }
 
+/**
+ * Sent to a referrer's Gmail when a player signs up through their
+ * referral link. With `password` provided the email includes the new
+ * player's login details; without it, it only announces that the
+ * account was loaded.
+ */
+export function referralLoadedEmail(options: {
+  referrerName: string;
+  playerName: string;
+  playerEmail: string;
+  password?: string | null;
+}) {
+  const name = options.referrerName?.trim() || "there";
+  const player = options.playerName?.trim() || "Your referred player";
+  const withCredentials = Boolean(options.password);
+
+  const subject = `${player}'s account is loaded — Blue Whale Casino`;
+
+  const intro = withCredentials
+    ? `Hi ${escapeHtml(name)}, great news — your referral <strong>${escapeHtml(player)}</strong> has just created their Blue Whale Casino account. Their login details are below:<br/><br/>Account: <strong>${escapeHtml(options.playerEmail)}</strong><br/>Password: <strong>${escapeHtml(options.password as string)}</strong>`
+    : `Hi ${escapeHtml(name)}, great news — your referral <strong>${escapeHtml(player)}</strong> has just created their Blue Whale Casino account.<br/><br/>Account: <strong>${escapeHtml(options.playerEmail)}</strong>`;
+
+  const html = renderEmail({
+    preheader: `${player}'s account is loaded.`,
+    heading: "Account loaded 🎉",
+    intro,
+    buttonLabel: "Open Blue Whale Casino",
+    buttonUrl: `${SITE_URL}/`,
+    afterButton: withCredentials
+      ? "Please keep these login details private — they belong to your referred player. Referral bonus will be added after their first deposit."
+      : "Referral bonus will be added after the first deposit of your referred player.",
+    footnote: "You received this email because you referred a player to Blue Whale Casino.",
+  });
+
+  const text = [
+    `Hi ${name},`,
+    "",
+    `Your referral ${player} has just created their Blue Whale Casino account.`,
+    "",
+    `Account: ${options.playerEmail}`,
+    ...(withCredentials ? [`Password: ${options.password as string}`] : []),
+    "",
+    withCredentials
+      ? "Please keep these login details private — they belong to your referred player."
+      : "",
+    "Referral bonus will be added after the first deposit of your referred player.",
+    "",
+    SITE_URL,
+    `Support: ${getSupportEmail()}`,
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+
+  return { subject, html, text };
+}
+
 export function resetPasswordEmail(username: string, resetUrl: string) {
   const name = username?.trim() || "there";
   const intro = `Hi ${escapeHtml(name)}, we received a request to reset the password for your Blue Whale Casino account. Tap the button below to choose a new password.`;

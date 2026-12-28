@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/supabase/authz";
 import DashboardTotalsSettings from "@/components/DashboardTotalsSettings";
+import ReferralEmailSettings from "@/components/ReferralEmailSettings";
 
 export default async function AdminSettingsPage() {
   const admin = await requireAdmin();
@@ -28,6 +29,8 @@ export default async function AdminSettingsPage() {
       </div>
 
       <DashboardTotalsSettings />
+
+      <ReferralEmailSettings />
     </div>
   );
 }
