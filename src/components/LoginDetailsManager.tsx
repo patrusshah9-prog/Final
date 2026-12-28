@@ -202,6 +202,19 @@ export default function LoginDetailsManager() {
 
     const newDetail = data as LoginDetail;
 
+    // Notify the customer in-app that new login details are ready.
+    const { error: notifyError } = await supabase
+      .from("notifications")
+      .insert({
+        user_id: selectedCustomer.user_id,
+        title: "Login Details Ready 🔐",
+        message: `🎮 ${selectedProduct.name}\nYour login details are ready. Check Login Details for your ID and password.`,
+      });
+
+    if (notifyError) {
+      console.error("Login details notification failed:", notifyError);
+    }
+
     setDetails((previous) => {
       const exists = previous.some(
         (item) => item.id === newDetail.id
@@ -308,6 +321,21 @@ export default function LoginDetailsManager() {
     }
 
     const updatedDetail = data as LoginDetail;
+
+    // Notify the customer when their login details actually changed.
+    if (changed) {
+      const { error: notifyError } = await supabase
+        .from("notifications")
+        .insert({
+          user_id: detail.user_id,
+          title: "Login Details Updated 🔐",
+          message: `🎮 ${selectedProduct.name}\nYour login details have been updated. Check Login Details for your new ID and password.`,
+        });
+
+      if (notifyError) {
+        console.error("Login details update notification failed:", notifyError);
+      }
+    }
 
     setDetails((previous) =>
       previous.map((item) =>
