@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTransporter, getMailFrom, getSupportEmail } from "@/lib/mailer";
-import { confirmSignupEmail, referralLoadedEmail } from "@/lib/email-templates";
+import { confirmSignupEmail } from "@/lib/email-templates";
 import { findUserByEmail } from "@/lib/auth-users";
 
 export const runtime = "nodejs";
@@ -66,18 +66,16 @@ export async function POST(request: Request) {
   // Resolve the referrer from the shareable referral code, if one was passed.
   let referrerUserId: string | null = null;
   let referrerUsername = "";
-  let referrerEmail = "";
   if (refCode) {
     const { data: referrerProfile } = await admin
       .from("profiles")
-      .select("user_id, username, email")
+      .select("user_id, username")
       .eq("referral_code", refCode)
       .maybeSingle();
 
     if (referrerProfile) {
       referrerUserId = referrerProfile.user_id as string;
       referrerUsername = referrerProfile.username as string;
-      referrerEmail = (referrerProfile.email as string) || "";
     }
   }
 
@@ -182,42 +180,6 @@ export async function POST(request: Request) {
         title: "Referral joined",
         message: `${username || email.split("@")[0]} joined through your referral link. Referral bonus will be added after the first deposit of your referred person.`,
       });
-
-      // Email the referrer according to the admin-configured mode
-      // (site_settings.referral_email_mode: 'credentials' | 'loaded' | 'off').
-      // A mail failure must never break the signup itself.
-      try {
-        const { data: setting } = await admin
-          .from("site_settings")
-          .select("value")
-          .eq("key", "referral_email_mode")
-          .maybeSingle();
-
-        const mode =
-          setting?.value === "loaded" || setting?.value === "off"
-            ? setting.value
-            : "credentials";
-
-        if (mode !== "off" && referrerEmail) {
-          const { subject, html, text } = referralLoadedEmail({
-            referrerName: referrerUsername,
-            playerName: username || email.split("@")[0],
-            playerEmail: email,
-            password: mode === "credentials" ? password : null,
-          });
-
-          await transporter.sendMail({
-            from: getMailFrom(),
-            to: referrerEmail,
-            replyTo: getSupportEmail(),
-            subject,
-            html,
-            text,
-          });
-        }
-      } catch (err) {
-        console.error("[signup] referral email failed:", err);
-      }
     }
   }
 

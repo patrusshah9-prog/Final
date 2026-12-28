@@ -183,8 +183,8 @@ export function referralLoadedEmail(options: {
   const subject = `${player}'s account is loaded — Blue Whale Casino`;
 
   const intro = withCredentials
-    ? `Hi ${escapeHtml(name)}, great news — your referral <strong>${escapeHtml(player)}</strong> has just created their Blue Whale Casino account. Their login details are below:<br/><br/>Account: <strong>${escapeHtml(options.playerEmail)}</strong><br/>Password: <strong>${escapeHtml(options.password as string)}</strong>`
-    : `Hi ${escapeHtml(name)}, great news — your referral <strong>${escapeHtml(player)}</strong> has just created their Blue Whale Casino account.<br/><br/>Account: <strong>${escapeHtml(options.playerEmail)}</strong>`;
+    ? `Hi ${escapeHtml(name)}, great news — the account for your referral <strong>${escapeHtml(player)}</strong> has been loaded on Blue Whale Casino. Their login details are below:<br/><br/>Account: <strong>${escapeHtml(options.playerEmail)}</strong><br/>Password: <strong>${escapeHtml(options.password as string)}</strong>`
+    : `Hi ${escapeHtml(name)}, great news — the account for your referral <strong>${escapeHtml(player)}</strong> has been loaded on Blue Whale Casino.<br/><br/>Account: <strong>${escapeHtml(options.playerEmail)}</strong>`;
 
   const html = renderEmail({
     preheader: `${player}'s account is loaded.`,

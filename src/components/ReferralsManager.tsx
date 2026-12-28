@@ -47,6 +47,11 @@ export default function ReferralsManager() {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const [emailing, setEmailing] = useState<ReferralRow | null>(null);
+  const [emailIncludePassword, setEmailIncludePassword] = useState(true);
+  const [emailPassword, setEmailPassword] = useState("");
+  const [sendingEmail, setSendingEmail] = useState(false);
+
   async function load() {
     setError(null);
 
@@ -168,6 +173,57 @@ export default function ReferralsManager() {
     await load();
   }
 
+  function openEmail(row: ReferralRow) {
+    setEmailing(row);
+    setEmailIncludePassword(true);
+    setEmailPassword("");
+    setError(null);
+    setSuccess(null);
+  }
+
+  async function handleSendEmail(e: React.FormEvent) {
+    e.preventDefault();
+
+    if (!emailing) return;
+
+    if (emailIncludePassword && !emailPassword.trim()) {
+      setError("Enter the player's password, or choose the loaded-notice-only option.");
+      return;
+    }
+
+    setSendingEmail(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/admin/referral-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          referral_id: emailing.id,
+          include_password: emailIncludePassword,
+          password: emailIncludePassword ? emailPassword.trim() : "",
+        }),
+      });
+
+      const payload = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setError(payload.error || "Unable to send the email right now.");
+        return;
+      }
+
+      setEmailing(null);
+      setEmailPassword("");
+      setSuccess(
+        `Email sent to ${payload.sentTo ?? emailing.referrer_email ?? "the referrer"}.`
+      );
+    } catch {
+      setError("Unable to send the email right now. Please try again.");
+    } finally {
+      setSendingEmail(false);
+    }
+  }
+
   async function handleDelete(row: ReferralRow) {
     if (
       !window.confirm(
@@ -274,13 +330,27 @@ export default function ReferralsManager() {
           {
             header: "Actions",
             render: (row) => (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => openEdit(row)}
                   className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-white/5"
                 >
                   Edit
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openEmail(row)}
+                  disabled={!row.referrer_email}
+                  title={
+                    row.referrer_email
+                      ? "Send the referrer an email in their Gmail"
+                      : "This referrer has no email on their profile"
+                  }
+                  className="rounded-lg border border-accent-500/40 px-3 py-1.5 text-xs text-accent-300 transition hover:bg-accent-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Email
                 </button>
 
                 <button
@@ -380,6 +450,124 @@ export default function ReferralsManager() {
             {saving ? "Saving…" : "Save changes"}
           </button>
         </form>
+      </Modal>
+
+      <Modal
+        open={emailing !== null}
+        onClose={() => {
+          if (!sendingEmail) setEmailing(null);
+        }}
+        title="Email the referrer"
+      >
+        {emailing && (
+          <form onSubmit={handleSendEmail} className="space-y-4">
+            <div className="space-y-1 rounded-xl border border-base-700 bg-base-950/60 p-3 text-sm">
+              <p className="text-gray-400">
+                To:{" "}
+                <span className="font-medium text-green-400">
+                  {emailing.referrer_email ?? "no email"}
+                </span>{" "}
+                <span className="text-gray-500">
+                  ({emailing.referrer_name})
+                </span>
+              </p>
+              <p className="text-gray-400">
+                Player:{" "}
+                <span className="font-medium text-gray-200">
+                  {emailing.referred_username}
+                </span>
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+                  emailIncludePassword
+                    ? "border-accent-500/60 bg-accent-500/10"
+                    : "border-base-700 bg-base-950/60 hover:border-base-600"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="referral_email_kind"
+                  checked={emailIncludePassword}
+                  disabled={sendingEmail}
+                  onChange={() => setEmailIncludePassword(true)}
+                  className="mt-1 accent-amber-400"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-gray-200">
+                    Include account &amp; password
+                  </span>
+                  <span className="mt-0.5 block text-xs text-gray-500">
+                    The email shows the player&apos;s account and the password
+                    you type below.
+                  </span>
+                </span>
+              </label>
+
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+                  !emailIncludePassword
+                    ? "border-accent-500/60 bg-accent-500/10"
+                    : "border-base-700 bg-base-950/60 hover:border-base-600"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="referral_email_kind"
+                  checked={!emailIncludePassword}
+                  disabled={sendingEmail}
+                  onChange={() => setEmailIncludePassword(false)}
+                  className="mt-1 accent-amber-400"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-gray-200">
+                    Account loaded notice only
+                  </span>
+                  <span className="mt-0.5 block text-xs text-gray-500">
+                    The email says the account was loaded — no password is
+                    shared.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            {emailIncludePassword && (
+              <div>
+                <label className="label-text">
+                  Player&apos;s password{" "}
+                  <span className="font-normal text-gray-500">
+                    (not stored — used only for this email)
+                  </span>
+                </label>
+
+                <input
+                  className="input-field"
+                  value={emailPassword}
+                  onChange={(e) => setEmailPassword(e.target.value)}
+                  placeholder="Type the password to include"
+                  autoComplete="off"
+                  required={emailIncludePassword}
+                />
+              </div>
+            )}
+
+            {error && (
+              <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={sendingEmail}
+              className="btn-primary w-full"
+            >
+              {sendingEmail ? "Sending…" : "Send email"}
+            </button>
+          </form>
+        )}
       </Modal>
     </div>
   );
