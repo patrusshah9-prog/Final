@@ -220,6 +220,57 @@ export function referralLoadedEmail(options: {
   return { subject, html, text };
 }
 
+/**
+ * Sent to a customer when an admin / sub-agent adds or updates their
+ * game login details. Never contains the login ID or password itself —
+ * the customer taps through to the Login Details page to view them.
+ */
+export function loginDetailsEmail(options: {
+  username: string;
+  gameName: string;
+  updated?: boolean;
+}) {
+  const name = options.username?.trim() || "there";
+  const game = options.gameName?.trim() || "game";
+  const updated = Boolean(options.updated);
+
+  const subject = updated
+    ? `Your ${game} login details were updated — Blue Whale Casino`
+    : `Your ${game} login details are ready — Blue Whale Casino`;
+
+  const intro = updated
+    ? `Hi ${escapeHtml(name)}, your <strong>${escapeHtml(game)}</strong> login details have been updated. Sign in to Blue Whale Casino and open Login Details to see your new ID and password.`
+    : `Hi ${escapeHtml(name)}, your <strong>${escapeHtml(game)}</strong> login details are ready. Sign in to Blue Whale Casino and open Login Details to see your ID and password.`;
+
+  const html = renderEmail({
+    preheader: updated ? "Your login details were updated." : "Your login details are ready.",
+    heading: updated ? "Login details updated 🔐" : "Login details ready 🔐",
+    intro,
+    buttonLabel: "View my login details",
+    buttonUrl: `${SITE_URL}/login-details`,
+    afterButton:
+      "For your security, your login ID and password are never included in this email — always view them after signing in to your account.",
+    footnote: "You received this email because your account at Blue Whale Casino was updated.",
+  });
+
+  const text = [
+    `Hi ${name},`,
+    "",
+    updated
+      ? `Your ${game} login details have been updated.`
+      : `Your ${game} login details are ready.`,
+    "Sign in to Blue Whale Casino and open Login Details to see your ID and password:",
+    `${SITE_URL}/login-details`,
+    "",
+    "For your security, your login ID and password are never included in this email.",
+    "",
+    "Blue Whale Casino — bluewhaleslots.com",
+    `Support: ${getSupportEmail()}`,
+  ].join("\n");
+
+  return { subject, html, text };
+}
+
 export function resetPasswordEmail(username: string, resetUrl: string) {
   const name = username?.trim() || "there";
   const intro = `Hi ${escapeHtml(name)}, we received a request to reset the password for your Blue Whale Casino account. Tap the button below to choose a new password.`;

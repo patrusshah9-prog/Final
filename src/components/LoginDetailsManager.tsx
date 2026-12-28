@@ -147,6 +147,56 @@ export default function LoginDetailsManager() {
     );
   }
 
+  /**
+   * Sends the customer an in-app notification AND an email that their
+   * login details are ready / updated. Routed through the staff API so
+   * it works for both admins and sub-agents (RLS-safe). Never throws.
+   */
+  async function notifyCustomer(
+    userId: string,
+    gameName: string,
+    updated: boolean
+  ): Promise<{ inApp: boolean; email: boolean; error: string | null }> {
+    try {
+      const response = await fetch("/api/staff/login-details-notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: userId,
+          game_name: gameName,
+          updated,
+        }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        console.error(
+          "Login details notification failed:",
+          payload.error || response.statusText
+        );
+        return {
+          inApp: false,
+          email: false,
+          error: payload.error || "Unable to notify the customer right now.",
+        };
+      }
+
+      return {
+        inApp: Boolean(payload.notified),
+        email: Boolean(payload.emailed),
+        error: null,
+      };
+    } catch (err) {
+      console.error("Login details notification failed:", err);
+      return {
+        inApp: false,
+        email: false,
+        error: "Unable to notify the customer right now.",
+      };
+    }
+  }
+
   async function addLoginDetails() {
     if (!selectedCustomer) return;
 
@@ -202,18 +252,13 @@ export default function LoginDetailsManager() {
 
     const newDetail = data as LoginDetail;
 
-    // Notify the customer in-app that new login details are ready.
-    const { error: notifyError } = await supabase
-      .from("notifications")
-      .insert({
-        user_id: selectedCustomer.user_id,
-        title: "Login Details Ready 🔐",
-        message: `🎮 ${selectedProduct.name}\nYour login details are ready. Check Login Details for your ID and password.`,
-      });
-
-    if (notifyError) {
-      console.error("Login details notification failed:", notifyError);
-    }
+    // Tell the customer (in-app notification + email) that their login
+    // details are ready. Runs server-side so sub-agents work too.
+    const notifyResult = await notifyCustomer(
+      selectedCustomer.user_id,
+      selectedProduct.name,
+      false
+    );
 
     setDetails((previous) => {
       const exists = previous.some(
@@ -232,8 +277,17 @@ export default function LoginDetailsManager() {
     setShowAddForm(false);
     resetAddForm();
 
+    if (!notifyResult.inApp && !notifyResult.email) {
+      setError(
+        `${selectedProduct.name} login details were added, but the customer could not be notified: ${notifyResult.error}`
+      );
+      return;
+    }
+
     setMessage(
-      `${selectedProduct.name} login details added successfully.`
+      `${selectedProduct.name} login details added. The customer was notified${
+        notifyResult.email ? " by email" : ""
+      }${notifyResult.inApp ? " and in-app" : ""}.`
     );
   }
 
@@ -322,18 +376,19 @@ export default function LoginDetailsManager() {
 
     const updatedDetail = data as LoginDetail;
 
-    // Notify the customer when their login details actually changed.
+    // Notify the customer (in-app notification + email) when their login
+    // details actually changed. Runs server-side so sub-agents work too.
     if (changed) {
-      const { error: notifyError } = await supabase
-        .from("notifications")
-        .insert({
-          user_id: detail.user_id,
-          title: "Login Details Updated 🔐",
-          message: `🎮 ${selectedProduct.name}\nYour login details have been updated. Check Login Details for your new ID and password.`,
-        });
+      const notifyResult = await notifyCustomer(
+        detail.user_id,
+        selectedProduct.name,
+        true
+      );
 
-      if (notifyError) {
-        console.error("Login details update notification failed:", notifyError);
+      if (!notifyResult.inApp && !notifyResult.email) {
+        setError(
+          `Login details were saved, but the customer could not be notified: ${notifyResult.error}`
+        );
       }
     }
 
